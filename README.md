@@ -29,4 +29,4 @@
 
 1. Clona este repositorio en tu máquina local:
    ```bash
-   git clone [https://github.com/tu-usuario/JavaBost.git](https://github.com/tu-usuario/JavaBost.git)
+   git clone [https://github.com/tu-usuario/JavaBost_2v.git](https://github.com/tu-usuario/JavaBost_2v.git)
