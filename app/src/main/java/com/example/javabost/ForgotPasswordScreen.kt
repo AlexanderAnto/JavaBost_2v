@@ -30,8 +30,10 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ForgotPasswordScreen(
+    isDarkMode: Boolean,
+    localizationManager: LocalizationManager,
     onNavigateToLogin: () -> Unit,
-    onNavigateToVerifyCode: (String) -> Unit // Modificado para pasar el correo a la siguiente pantalla
+    onNavigateToVerifyCode: (String) -> Unit
 ) {
     val context = LocalContext.current
     var email by remember { mutableStateOf("") }
@@ -39,18 +41,21 @@ fun ForgotPasswordScreen(
     val emailFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
 
+    val gradientColors = if (isDarkMode) {
+        listOf(Color(0xFF070B14), Color(0xFF0F1423), Color(0xFF05070D))
+    } else {
+        listOf(Color(0xFFF8FAFC), Color(0xFFE2E8F0), Color(0xFFCBD5E1))
+    }
+    val cardColor = if (isDarkMode) Color(0xFF10162B).copy(alpha = 0.9f) else Color(0xFFFFFFFF).copy(alpha = 0.95f)
+    val textColor = if (isDarkMode) Color.White else Color(0xFF0F172A)
+    val secondaryTextColor = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val inputBgColor = if (isDarkMode) Color(0xFF161F38) else Color(0xFFF1F5F9)
+    val borderColor = if (isDarkMode) Color(0xFF1E293B) else Color(0xFFCBD5E1)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF070B14),
-                        Color(0xFF0F1423),
-                        Color(0xFF05070D)
-                    )
-                )
-            )
+            .background(Brush.verticalGradient(colors = gradientColors))
             .padding(24.dp)
     ) {
         Column(
@@ -59,7 +64,6 @@ fun ForgotPasswordScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Header / Logo
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.padding(top = 16.dp)
@@ -72,21 +76,20 @@ fun ForgotPasswordScreen(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "JavaBoost",
-                    color = Color.White,
+                    text = localizationManager.getString("app_name"),
+                    color = textColor,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Aprende Java. Construye tu futuro.",
-                    color = Color(0xFF94A3B8),
+                    text = localizationManager.getString("slogan"),
+                    color = secondaryTextColor,
                     fontSize = 12.sp
                 )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Botón Volver al inicio
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -97,65 +100,61 @@ fun ForgotPasswordScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Volver",
-                    tint = Color.White,
+                    tint = textColor,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Volver al inicio",
-                    color = Color.White,
+                    text = localizationManager.getString("back_to_login"),
+                    color = textColor,
                     fontSize = 13.sp
                 )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Tarjeta Principal de Recuperación
             Card(
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFF10162B).copy(alpha = 0.9f)
-                ),
+                colors = CardDefaults.cardColors(containerColor = cardColor),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(24.dp))
+                    .border(1.dp, borderColor, RoundedCornerShape(24.dp))
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Recuperar contraseña",
-                        color = Color.White,
+                        text = localizationManager.getString("forgot_title"),
+                        color = textColor,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Ingresa tu correo electrónico registrado y te enviaremos las instrucciones para restablecer tu contraseña.",
-                        color = Color(0xFF94A3B8),
+                        text = localizationManager.getString("forgot_desc"),
+                        color = secondaryTextColor,
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // Campo de Correo Electrónico
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it },
-                        placeholder = { Text("Correo electrónico", color = Color(0xFF64748B)) },
+                        placeholder = { Text(localizationManager.getString("email_hint"), color = secondaryTextColor) },
                         leadingIcon = {
-                            Icon(Icons.Default.Email, contentDescription = null, tint = Color(0xFF64748B))
+                            Icon(Icons.Default.Email, contentDescription = null, tint = secondaryTextColor)
                         },
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = Color(0xFF6366F1),
-                            unfocusedBorderColor = Color(0xFF1E293B),
-                            focusedContainerColor = Color(0xFF161F38),
-                            unfocusedContainerColor = Color(0xFF161F38),
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
+                            unfocusedBorderColor = borderColor,
+                            focusedContainerColor = inputBgColor,
+                            unfocusedContainerColor = inputBgColor,
+                            focusedTextColor = textColor,
+                            unfocusedTextColor = textColor
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -164,11 +163,10 @@ fun ForgotPasswordScreen(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // Botón Enviar Token / Enlace real con Supabase
                     Button(
                         onClick = {
                             if (email.isBlank()) {
-                                Toast.makeText(context, "Por favor, ingresa tu correo electrónico", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, localizationManager.getString("fill_fields"), Toast.LENGTH_SHORT).show()
                                 emailFocus.requestFocus()
                                 return@Button
                             }
@@ -176,11 +174,10 @@ fun ForgotPasswordScreen(
                             scope.launch {
                                 isLoading = true
                                 try {
-                                    // Supabase envía el correo con el enlace de recuperación automáticamente
                                     SupabaseClient.client.auth.resetPasswordForEmail(email.trim())
-
-                                    Toast.makeText(context, "¡Correo enviado! Revisa tu bandeja de entrada y haz clic en el enlace.", Toast.LENGTH_LONG).show()
-                                    onNavigateToLogin() // Regresa al login mientras el usuario abre su correo
+                                    Toast.makeText(context, localizationManager.getString("email_sent"), Toast.LENGTH_LONG).show()
+                                    // CORRECCIÓN: Navegar a la pantalla de verificación pasando el correo
+                                    onNavigateToVerifyCode(email.trim())
                                 } catch (e: Exception) {
                                     Toast.makeText(context, "Error: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
                                 } finally {
@@ -201,7 +198,11 @@ fun ForgotPasswordScreen(
                                 shape = RoundedCornerShape(12.dp)
                             )
                     ) {
-                        Text(text = "Enviar enlace de recuperación →", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        if (isLoading) {
+                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                        } else {
+                            Text(text = localizationManager.getString("send_link"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }

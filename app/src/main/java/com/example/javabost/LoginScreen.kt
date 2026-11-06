@@ -37,6 +37,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
+    isDarkMode: Boolean,
+    localizationManager: LocalizationManager,
     onNavigateToRegister: () -> Unit,
     onNavigateToForgotPassword: () -> Unit,
     onNavigateToHome: () -> Unit
@@ -44,7 +46,17 @@ fun LoginScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // SharedPreferences para guardar el correo si "Recordarme" está activo
+    val gradientColors = if (isDarkMode) {
+        listOf(Color(0xFF070B14), Color(0xFF0F1423), Color(0xFF05070D))
+    } else {
+        listOf(Color(0xFFF8FAFC), Color(0xFFE2E8F0), Color(0xFFCBD5E1))
+    }
+    val cardColor = if (isDarkMode) Color(0xFF10162B).copy(alpha = 0.9f) else Color(0xFFFFFFFF).copy(alpha = 0.95f)
+    val textColor = if (isDarkMode) Color.White else Color(0xFF0F172A)
+    val secondaryTextColor = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val inputBgColor = if (isDarkMode) Color(0xFF161F38) else Color(0xFFF1F5F9)
+    val borderColor = if (isDarkMode) Color(0xFF1E293B) else Color(0xFFCBD5E1)
+
     val sharedPreferences = remember {
         context.getSharedPreferences("JavaBoostPrefs", Context.MODE_PRIVATE)
     }
@@ -58,7 +70,6 @@ fun LoginScreen(
     val emailFocus = remember { FocusRequester() }
     val passwordFocus = remember { FocusRequester() }
 
-    // Cargar datos guardados al iniciar la pantalla
     LaunchedEffect(Unit) {
         val savedRemember = sharedPreferences.getBoolean("REMEMBER_ME", false)
         rememberMe = savedRemember
@@ -70,11 +81,7 @@ fun LoginScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xFF070B14), Color(0xFF0F1423), Color(0xFF05070D))
-                )
-            )
+            .background(Brush.verticalGradient(colors = gradientColors))
             .padding(24.dp)
     ) {
         Column(
@@ -83,7 +90,6 @@ fun LoginScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Header / Logo
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.padding(top = 24.dp)
@@ -92,34 +98,41 @@ fun LoginScreen(
                     Text(text = "☕", fontSize = 32.sp)
                 }
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(text = "JavaBoost", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                Text(text = "Aprende Java. Construye tu futuro.", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                Text(text = localizationManager.getString("app_name"), color = textColor, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Text(text = localizationManager.getString("slogan"), color = secondaryTextColor, fontSize = 12.sp)
             }
 
             Spacer(modifier = Modifier.height(32.dp))
 
             Card(
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF10162B).copy(alpha = 0.9f)),
-                modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF1E293B), RoundedCornerShape(24.dp))
+                colors = CardDefaults.cardColors(containerColor = cardColor),
+                modifier = Modifier.fillMaxWidth().border(1.dp, borderColor, RoundedCornerShape(24.dp))
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(text = "Iniciar Sesión", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(text = localizationManager.getString("login_title"), color = textColor, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(text = "Bienvenido de nuevo, continúa aprendiendo.", color = Color(0xFF94A3B8), fontSize = 12.sp, textAlign = TextAlign.Center)
+                    Text(text = localizationManager.getString("login_subtitle"), color = secondaryTextColor, fontSize = 12.sp, textAlign = TextAlign.Center)
 
                     Spacer(modifier = Modifier.height(20.dp))
 
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it },
-                        placeholder = { Text("Correo electrónico", color = Color(0xFF64748B)) },
-                        leadingIcon = { Icon(Icons.Default.Email, null, tint = Color(0xFF64748B)) },
+                        placeholder = { Text(localizationManager.getString("email_hint"), color = secondaryTextColor) },
+                        leadingIcon = { Icon(Icons.Default.Email, null, tint = secondaryTextColor) },
                         shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF6366F1), unfocusedBorderColor = Color(0xFF1E293B), focusedContainerColor = Color(0xFF161F38), unfocusedContainerColor = Color(0xFF161F38), focusedTextColor = Color.White, unfocusedTextColor = Color.White),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFF6366F1),
+                            unfocusedBorderColor = borderColor,
+                            focusedContainerColor = inputBgColor,
+                            unfocusedContainerColor = inputBgColor,
+                            focusedTextColor = textColor,
+                            unfocusedTextColor = textColor
+                        ),
                         modifier = Modifier.fillMaxWidth().focusRequester(emailFocus)
                     )
 
@@ -128,22 +141,28 @@ fun LoginScreen(
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it },
-                        placeholder = { Text("Contraseña", color = Color(0xFF64748B)) },
-                        leadingIcon = { Icon(Icons.Default.Lock, null, tint = Color(0xFF64748B)) },
+                        placeholder = { Text(localizationManager.getString("password_hint"), color = secondaryTextColor) },
+                        leadingIcon = { Icon(Icons.Default.Lock, null, tint = secondaryTextColor) },
                         trailingIcon = {
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                                Icon(Icons.Default.Visibility, null, tint = Color(0xFF64748B))
+                                Icon(Icons.Default.Visibility, null, tint = secondaryTextColor)
                             }
                         },
                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF6366F1), unfocusedBorderColor = Color(0xFF1E293B), focusedContainerColor = Color(0xFF161F38), unfocusedContainerColor = Color(0xFF161F38), focusedTextColor = Color.White, unfocusedTextColor = Color.White),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFF6366F1),
+                            unfocusedBorderColor = borderColor,
+                            focusedContainerColor = inputBgColor,
+                            unfocusedContainerColor = inputBgColor,
+                            focusedTextColor = textColor,
+                            unfocusedTextColor = textColor
+                        ),
                         modifier = Modifier.fillMaxWidth().focusRequester(passwordFocus)
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Fila con Casilla "Recordarme" y "¿Olvidaste tu contraseña?"
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -158,15 +177,15 @@ fun LoginScreen(
                                 onCheckedChange = { rememberMe = it },
                                 colors = CheckboxDefaults.colors(
                                     checkedColor = Color(0xFF6366F1),
-                                    uncheckedColor = Color(0xFF64748B),
+                                    uncheckedColor = secondaryTextColor,
                                     checkmarkColor = Color.White
                                 )
                             )
-                            Text(text = "Recordarme", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                            Text(text = localizationManager.getString("remember_me"), color = secondaryTextColor, fontSize = 12.sp)
                         }
 
                         Text(
-                            text = "¿Olvidaste tu contraseña?",
+                            text = localizationManager.getString("forgot_password"),
                             color = Color(0xFF818CF8),
                             fontSize = 12.sp,
                             modifier = Modifier.clickable { onNavigateToForgotPassword() }
@@ -175,29 +194,39 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    // Botón de Ingreso con Supabase
                     Button(
                         onClick = {
                             scope.launch {
                                 try {
                                     if (email.isBlank() || password.isBlank()) {
-                                        Toast.makeText(context, "Por favor llena todos los campos", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, localizationManager.getString("fill_fields"), Toast.LENGTH_SHORT).show()
                                         return@launch
                                     }
 
                                     isLoading = true
 
-                                    // Llamada correcta asignando email y password
+                                    // CORRECCIÓN: Usar la estructura correcta para Supabase GoTrue Auth con Email
                                     SupabaseClient.client.auth.signInWith(Email) {
                                         this.email = email.trim()
                                         this.password = password
                                     }
 
-                                    Toast.makeText(context, "¡Bienvenido!", Toast.LENGTH_SHORT).show()
+                                    // Guardar preferencias de "Recordarme"
+                                    sharedPreferences.edit().apply {
+                                        putBoolean("REMEMBER_ME", rememberMe)
+                                        if (rememberMe) {
+                                            putString("SAVED_EMAIL", email.trim())
+                                        } else {
+                                            remove("SAVED_EMAIL")
+                                        }
+                                        apply()
+                                    }
+
+                                    Toast.makeText(context, localizationManager.getString("welcome_toast"), Toast.LENGTH_SHORT).show()
                                     onNavigateToHome()
 
                                 } catch (e: Exception) {
-                                    Toast.makeText(context, "Error al iniciar sesión: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(context, "Error: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
                                 } finally {
                                     isLoading = false
                                 }
@@ -213,41 +242,40 @@ fun LoginScreen(
                         if (isLoading) {
                             CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
                         } else {
-                            Text("Ingresar →", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(localizationManager.getString("login_button"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Google OAuth Login
                     OutlinedButton(
                         onClick = {
                             scope.launch {
                                 try {
                                     SupabaseClient.client.auth.signInWith(Google)
                                 } catch (e: Exception) {
-                                    Toast.makeText(context, "Error con Google: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
                                 }
                             }
                         },
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Color(0xFF1E293B)),
-                        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFF161F38)),
+                        border = BorderStroke(1.dp, borderColor),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = inputBgColor),
                         modifier = Modifier.fillMaxWidth().height(48.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                             Text(text = "G", color = Color(0xFF4285F4), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             Spacer(modifier = Modifier.width(10.dp))
-                            Text(text = "Continuar con Google", color = Color.White, fontSize = 14.sp)
+                            Text(text = localizationManager.getString("google_button"), color = textColor, fontSize = 14.sp)
                         }
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
-                        Text(text = "¿No tienes una cuenta? ", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                        Text(text = localizationManager.getString("no_account"), color = secondaryTextColor, fontSize = 12.sp)
                         Text(
-                            text = "Regístrate",
+                            text = localizationManager.getString("register_link"),
                             color = Color(0xFF818CF8),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,

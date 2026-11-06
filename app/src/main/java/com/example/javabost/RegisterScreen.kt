@@ -30,8 +30,11 @@ import io.github.jan.supabase.gotrue.providers.builtin.Email
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+
 @Composable
 fun RegisterScreen(
+    isDarkMode: Boolean,
+    localizationManager: LocalizationManager,
     onNavigateToLogin: () -> Unit,
     onNavigateToHome: () -> Unit
 ) {
@@ -47,10 +50,16 @@ fun RegisterScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    val bgColor = if (isDarkMode) Color(0xFF0F172A) else Color(0xFFF8FAFC)
+    val textColor = if (isDarkMode) Color.White else Color(0xFF0F172A)
+    val secondaryColor = if (isDarkMode) Color.Gray else Color(0xFF64748B)
+    val inputBgColor = if (isDarkMode) Color(0xFF1E293B) else Color(0xFFF1F5F9)
+    val borderColor = if (isDarkMode) Color(0xFF1E293B) else Color(0xFFCBD5E1)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F172A)),
+            .background(bgColor),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -60,28 +69,38 @@ fun RegisterScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Crear Cuenta",
+                text = localizationManager.getString("register_title"),
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = textColor
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Campo: Nombre de usuario
             OutlinedTextField(
                 value = username,
                 onValueChange = { username = it },
-                label = { Text("Nombre de usuario", color = Color.Gray) },
-                leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = Color.Gray) },
+                label = {
+                    Text(
+                        localizationManager.getString("username_hint"),
+                        color = secondaryColor
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = null,
+                        tint = secondaryColor
+                    )
+                },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    focusedContainerColor = Color(0xFF1E293B),
-                    unfocusedContainerColor = Color(0xFF1E293B),
+                    focusedTextColor = textColor,
+                    unfocusedTextColor = textColor,
+                    focusedContainerColor = inputBgColor,
+                    unfocusedContainerColor = inputBgColor,
                     focusedBorderColor = Color(0xFF6366F1),
-                    unfocusedBorderColor = Color(0xFF1E293B)
+                    unfocusedBorderColor = borderColor
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -89,21 +108,31 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Campo: Correo Electrónico
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = { Text("Correo electrónico", color = Color.Gray) },
-                leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = Color.Gray) },
+                label = {
+                    Text(
+                        localizationManager.getString("email_hint"),
+                        color = secondaryColor
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Email,
+                        contentDescription = null,
+                        tint = secondaryColor
+                    )
+                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    focusedContainerColor = Color(0xFF1E293B),
-                    unfocusedContainerColor = Color(0xFF1E293B),
+                    focusedTextColor = textColor,
+                    unfocusedTextColor = textColor,
+                    focusedContainerColor = inputBgColor,
+                    unfocusedContainerColor = inputBgColor,
                     focusedBorderColor = Color(0xFF6366F1),
-                    unfocusedBorderColor = Color(0xFF1E293B)
+                    unfocusedBorderColor = borderColor
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -111,18 +140,28 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Campo: Contraseña
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("Contraseña", color = Color.Gray) },
-                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = Color.Gray) },
+                label = {
+                    Text(
+                        localizationManager.getString("password_hint"),
+                        color = secondaryColor
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = secondaryColor
+                    )
+                },
                 trailingIcon = {
                     IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                         Icon(
                             imageVector = if (isPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                             contentDescription = null,
-                            tint = Color.Gray
+                            tint = secondaryColor
                         )
                     }
                 },
@@ -130,12 +169,12 @@ fun RegisterScreen(
                 visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    focusedContainerColor = Color(0xFF1E293B),
-                    unfocusedContainerColor = Color(0xFF1E293B),
+                    focusedTextColor = textColor,
+                    unfocusedTextColor = textColor,
+                    focusedContainerColor = inputBgColor,
+                    unfocusedContainerColor = inputBgColor,
                     focusedBorderColor = Color(0xFF6366F1),
-                    unfocusedBorderColor = Color(0xFF1E293B)
+                    unfocusedBorderColor = borderColor
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -143,18 +182,28 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Campo: Confirmar Contraseña
             OutlinedTextField(
                 value = confirmPassword,
                 onValueChange = { confirmPassword = it },
-                label = { Text("Confirmar contraseña", color = Color.Gray) },
-                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = Color.Gray) },
+                label = {
+                    Text(
+                        localizationManager.getString("confirm_password_hint"),
+                        color = secondaryColor
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = secondaryColor
+                    )
+                },
                 trailingIcon = {
                     IconButton(onClick = { isConfirmPasswordVisible = !isConfirmPasswordVisible }) {
                         Icon(
                             imageVector = if (isConfirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                             contentDescription = null,
-                            tint = Color.Gray
+                            tint = secondaryColor
                         )
                     }
                 },
@@ -162,12 +211,12 @@ fun RegisterScreen(
                 visualTransformation = if (isConfirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    focusedContainerColor = Color(0xFF1E293B),
-                    unfocusedContainerColor = Color(0xFF1E293B),
+                    focusedTextColor = textColor,
+                    unfocusedTextColor = textColor,
+                    focusedContainerColor = inputBgColor,
+                    unfocusedContainerColor = inputBgColor,
                     focusedBorderColor = Color(0xFF6366F1),
-                    unfocusedBorderColor = Color(0xFF1E293B)
+                    unfocusedBorderColor = borderColor
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -175,24 +224,38 @@ fun RegisterScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Botón de Registro por Correo
             Button(
                 onClick = {
                     scope.launch {
                         try {
-                            if (username.isBlank() || email.isBlank() || password.isBlank()) {
-                                Toast.makeText(context, "Por favor llena todos los campos", Toast.LENGTH_SHORT).show()
+                            if (username.isBlank() || email.isBlank() || password.isBlank() || confirmPassword.isBlank()) {
+                                Toast.makeText(
+                                    context,
+                                    localizationManager.getString("fill_fields"),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                return@launch
+                            }
+
+                            if (password.length < 6) {
+                                Toast.makeText(
+                                    context,
+                                    "La contraseña debe tener al menos 6 caracteres",
+                                    Toast.LENGTH_SHORT
+                                ).show()
                                 return@launch
                             }
 
                             if (password != confirmPassword) {
-                                Toast.makeText(context, "Las contraseñas no coinciden", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    localizationManager.getString("passwords_not_match"),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                                 return@launch
                             }
 
                             isLoading = true
-
-                            // Uso correcto de 'data' para pasar los metadatos al registrarse
                             SupabaseClient.client.auth.signUpWith(Email) {
                                 this.email = email.trim()
                                 this.password = password
@@ -202,11 +265,19 @@ fun RegisterScreen(
                                 }
                             }
 
-                            Toast.makeText(context, "¡Registro exitoso! Revisa tu correo o inicia sesión.", Toast.LENGTH_LONG).show()
+                            Toast.makeText(
+                                context,
+                                localizationManager.getString("register_success"),
+                                Toast.LENGTH_LONG
+                            ).show()
                             onNavigateToLogin()
 
                         } catch (e: Exception) {
-                            Toast.makeText(context, "Error en el registro: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                            Toast.makeText(
+                                context,
+                                "Error: ${e.localizedMessage}",
+                                Toast.LENGTH_LONG
+                            ).show()
                         } finally {
                             isLoading = false
                         }
@@ -222,42 +293,56 @@ fun RegisterScreen(
                 if (isLoading) {
                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
                 } else {
-                    Text("Registrarse →", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        localizationManager.getString("register_button"),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Botón de Google OAuth
             OutlinedButton(
                 onClick = {
                     scope.launch {
                         try {
                             SupabaseClient.client.auth.signInWith(Google)
                         } catch (e: Exception) {
-                            Toast.makeText(context, "Error con Google: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                context,
+                                "Error: ${e.localizedMessage}",
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                     }
                 },
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, Color(0xFF1E293B)),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFF161F38)),
+                border = BorderStroke(1.dp, borderColor),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = inputBgColor),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                    Text(text = "G", color = Color(0xFF4285F4), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = "G",
+                        color = Color(0xFF4285F4),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
                     Spacer(modifier = Modifier.width(10.dp))
-                    Text(text = "Continuar con Google", color = Color.White, fontSize = 14.sp)
+                    Text(
+                        text = localizationManager.getString("google_button"),
+                        color = textColor,
+                        fontSize = 14.sp
+                    )
                 }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            TextButton(onClick = onNavigateToLogin) {
-                Text(text = "¿Ya tienes cuenta? Inicia sesión", color = Color(0xFF818CF8))
             }
         }
     }
+
 }

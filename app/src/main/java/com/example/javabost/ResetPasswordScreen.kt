@@ -33,6 +33,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ResetPasswordScreen(
+    isDarkMode: Boolean,
+    localizationManager: LocalizationManager,
     onNavigateBack: () -> Unit,
     onPasswordChangedSuccessfully: () -> Unit
 ) {
@@ -49,18 +51,21 @@ fun ResetPasswordScreen(
     val confirmPasswordFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
 
+    val gradientColors = if (isDarkMode) {
+        listOf(Color(0xFF070B14), Color(0xFF0F1423), Color(0xFF05070D))
+    } else {
+        listOf(Color(0xFFF8FAFC), Color(0xFFE2E8F0), Color(0xFFCBD5E1))
+    }
+    val cardColor = if (isDarkMode) Color(0xFF10162B).copy(alpha = 0.9f) else Color(0xFFFFFFFF).copy(alpha = 0.95f)
+    val textColor = if (isDarkMode) Color.White else Color(0xFF0F172A)
+    val secondaryTextColor = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val inputBgColor = if (isDarkMode) Color(0xFF161F38) else Color(0xFFF1F5F9)
+    val borderColor = if (isDarkMode) Color(0xFF1E293B) else Color(0xFFCBD5E1)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF070B14),
-                        Color(0xFF0F1423),
-                        Color(0xFF05070D)
-                    )
-                )
-            )
+            .background(Brush.verticalGradient(colors = gradientColors))
             .padding(24.dp)
     ) {
         Column(
@@ -69,7 +74,6 @@ fun ResetPasswordScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Header / Logo
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.padding(top = 16.dp)
@@ -82,21 +86,20 @@ fun ResetPasswordScreen(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "JavaBoost",
-                    color = Color.White,
+                    text = localizationManager.getString("app_name"),
+                    color = textColor,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Aprende Java. Construye tu futuro.",
-                    color = Color(0xFF94A3B8),
+                    text = localizationManager.getString("slogan"),
+                    color = secondaryTextColor,
                     fontSize = 12.sp
                 )
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Botón Regresar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -107,68 +110,64 @@ fun ResetPasswordScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Volver",
-                    tint = Color.White,
+                    tint = textColor,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = "Volver", color = Color.White, fontSize = 13.sp)
+                Text(text = localizationManager.getString("back"), color = textColor, fontSize = 13.sp)
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Tarjeta principal
             Card(
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFF10162B).copy(alpha = 0.9f)
-                ),
+                colors = CardDefaults.cardColors(containerColor = cardColor),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(24.dp))
+                    .border(1.dp, borderColor, RoundedCornerShape(24.dp))
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "Crea una contraseña nueva",
-                        color = Color.White,
+                        text = localizationManager.getString("reset_title"),
+                        color = textColor,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Usa una contraseña que tenga al menos 6 caracteres.",
-                        color = Color(0xFF94A3B8),
+                        text = localizationManager.getString("reset_desc"),
+                        color = secondaryTextColor,
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center
                     )
 
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    // Contraseña Nueva
                     OutlinedTextField(
                         value = newPassword,
                         onValueChange = { newPassword = it },
-                        placeholder = { Text("Contraseña nueva", color = Color(0xFF64748B)) },
+                        placeholder = { Text(localizationManager.getString("new_password_hint"), color = secondaryTextColor) },
                         leadingIcon = {
-                            Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF64748B))
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = secondaryTextColor)
                         },
                         trailingIcon = {
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                                Icon(Icons.Default.Visibility, contentDescription = null, tint = Color(0xFF64748B))
+                                Icon(Icons.Default.Visibility, contentDescription = null, tint = secondaryTextColor)
                             }
                         },
                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = Color(0xFF6366F1),
-                            unfocusedBorderColor = Color(0xFF1E293B),
-                            focusedContainerColor = Color(0xFF161F38),
-                            unfocusedContainerColor = Color(0xFF161F38),
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
+                            unfocusedBorderColor = borderColor,
+                            focusedContainerColor = inputBgColor,
+                            unfocusedContainerColor = inputBgColor,
+                            focusedTextColor = textColor,
+                            unfocusedTextColor = textColor
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -177,28 +176,27 @@ fun ResetPasswordScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Confirmar Contraseña
                     OutlinedTextField(
                         value = confirmPassword,
                         onValueChange = { confirmPassword = it },
-                        placeholder = { Text("Confirmar contraseña nueva", color = Color(0xFF64748B)) },
+                        placeholder = { Text(localizationManager.getString("confirm_new_password_hint"), color = secondaryTextColor) },
                         leadingIcon = {
-                            Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF64748B))
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = secondaryTextColor)
                         },
                         trailingIcon = {
                             IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
-                                Icon(Icons.Default.Visibility, contentDescription = null, tint = Color(0xFF64748B))
+                                Icon(Icons.Default.Visibility, contentDescription = null, tint = secondaryTextColor)
                             }
                         },
                         visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = Color(0xFF6366F1),
-                            unfocusedBorderColor = Color(0xFF1E293B),
-                            focusedContainerColor = Color(0xFF161F38),
-                            unfocusedContainerColor = Color(0xFF161F38),
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
+                            unfocusedBorderColor = borderColor,
+                            focusedContainerColor = inputBgColor,
+                            unfocusedContainerColor = inputBgColor,
+                            focusedTextColor = textColor,
+                            unfocusedTextColor = textColor
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -207,7 +205,6 @@ fun ResetPasswordScreen(
 
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    // Botón Actualizar Contraseña en Supabase
                     Button(
                         onClick = {
                             when {
@@ -216,26 +213,25 @@ fun ResetPasswordScreen(
                                     newPasswordFocus.requestFocus()
                                 }
                                 confirmPassword.isBlank() -> {
-                                    Toast.makeText(context, "Confirma tu nueva contraseña", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, localizationManager.getString("fill_fields"), Toast.LENGTH_SHORT).show()
                                     confirmPasswordFocus.requestFocus()
                                 }
                                 newPassword != confirmPassword -> {
-                                    Toast.makeText(context, "Las contraseñas no coinciden", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, localizationManager.getString("passwords_not_match"), Toast.LENGTH_SHORT).show()
                                     confirmPasswordFocus.requestFocus()
                                 }
                                 else -> {
                                     scope.launch {
                                         isLoading = true
                                         try {
-                                            // Actualizamos los datos del usuario autenticado (la contraseña)
                                             SupabaseClient.client.auth.updateUser {
                                                 password = newPassword
                                             }
 
-                                            Toast.makeText(context, "¡Contraseña actualizada con éxito!", Toast.LENGTH_LONG).show()
+                                            Toast.makeText(context, localizationManager.getString("password_updated"), Toast.LENGTH_LONG).show()
                                             onPasswordChangedSuccessfully()
                                         } catch (e: Exception) {
-                                            Toast.makeText(context, "Error al actualizar: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                                            Toast.makeText(context, "Error: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
                                         } finally {
                                             isLoading = false
                                         }
@@ -260,7 +256,7 @@ fun ResetPasswordScreen(
                             CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
                         } else {
                             Text(
-                                text = "Cambiar contraseña",
+                                text = localizationManager.getString("change_password_button"),
                                 color = Color.White,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
