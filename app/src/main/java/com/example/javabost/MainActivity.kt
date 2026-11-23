@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
                             onLanguageChanged = { lang ->
                                 localizationManager.changeLanguage(this, lang)
                             },
-                            onNavigateToResetPassword = { currentScreen = "reset_password" },
+                            onNavigateToResetPassword = { currentScreen = "change_password" },
                             onAccountDeletedOrSignedOut = {
                                 lifecycleScope.launch {
                                     try { SupabaseClient.client.auth.signOut() } catch (e: Exception) {}
@@ -86,6 +86,38 @@ class MainActivity : ComponentActivity() {
                             localizationManager = localizationManager,
                             onBack = { currentScreen = "settings" },
                             onProfileUpdated = { currentScreen = "settings" }
+                        )
+                    }
+                    "change_password" -> {
+                        ChangePasswordScreen(
+                            isDarkMode = isDarkMode,
+                            localizationManager = localizationManager,
+                            onBack = { currentScreen = "settings" },
+                            onForgotPasswordClick = { currentScreen = "forgot_password" }
+                        )
+                    }
+                    "forgot_password" -> {
+                        ForgotPasswordScreen(
+                            isDarkMode = isDarkMode,
+                            localizationManager = localizationManager,
+                            onNavigateToLogin = {
+                                val session = SupabaseClient.client.auth.currentSessionOrNull()
+                                currentScreen = if (session != null) "change_password" else "login"
+                            },
+                            onNavigateToVerifyCode = { email ->
+                                recoveryEmail = email
+                                val session = SupabaseClient.client.auth.currentSessionOrNull()
+                                currentScreen = if (session != null) "change_password" else "login"
+                            }
+                        )
+                    }
+                    "code_editor" -> {
+                        val editorViewModel: CodeEditorViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+                        PersistentCodeEditorScreen(
+                            isDarkMode = isDarkMode,
+                            language = "java",
+                            onBack = { currentScreen = "home" },
+                            viewModel = editorViewModel
                         )
                     }
                     "home" -> {
@@ -105,7 +137,9 @@ class MainActivity : ComponentActivity() {
                                     currentScreen = "login"
                                 }
                             },
-                            onNavigateToEditProfile = { currentScreen = "edit_profile" }
+                            onNavigateToEditProfile = { currentScreen = "edit_profile" },
+                            onNavigateToChangePassword = { currentScreen = "change_password" },
+                            onNavigateToCodeEditor = { currentScreen = "code_editor" }
                         )
                     }
                     else -> {

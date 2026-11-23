@@ -169,6 +169,18 @@
   "username_label": "Username",
   "save_changes": "Save changes",
   "profile_updated_success": "Profile updated successfully",
-  "error_updating_profile": "Error updating profile"
+  "error_updating_profile": "Error updating profile",
+  "change_your_password": "Change your password",
+  "current_password": "Current password",
+  "forgot_password_link": "Forgot password?",
+  "new_password": "New password",
+  "confirm_password": "Confirm password",
+  "save_button": "Save",
+  "password_too_short": "Password must be at least 6 characters long",
+  "passwords_dont_match": "Passwords do not match",
+  "password_updated_success": "Password updated successfully",
+  "error_updating_password": "Error updating password",
+  "invalid_current_password": "Current password is incorrect",
+  "nav_code_editor": "Code Editor"
 
 }

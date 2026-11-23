@@ -169,5 +169,18 @@
   "username_label": "Nombre de usuario",
   "save_changes": "Guardar cambios",
   "profile_updated_success": "Perfil actualizado correctamente",
-  "error_updating_profile": "Error al actualizar"
+  "error_updating_profile": "Error al actualizar",
+  "change_your_password": "Cambiar contraseña",
+  "current_password": "Contraseña actual",
+  "forgot_password_link": "¿Olvidaste tu contraseña?",
+  "new_password": "Nueva contraseña",
+  "confirm_password": "Confirmar contraseña",
+  "save_button": "Guardar",
+  "password_too_short": "La contraseña debe tener al menos 6 caracteres",
+  "passwords_dont_match": "Las contraseñas no coinciden",
+  "password_updated_success": "Contraseña actualizada exitosamente",
+  "error_updating_password": "Error al actualizar la contraseña",
+  "invalid_current_password": "La contraseña actual es incorrecta",
+  "nav_code_editor": "Editor de código"
+
 }

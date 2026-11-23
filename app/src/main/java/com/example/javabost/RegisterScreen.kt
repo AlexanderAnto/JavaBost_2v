@@ -271,6 +271,7 @@ fun RegisterScreen(
                                 Toast.LENGTH_LONG
                             ).show()
                             onNavigateToLogin()
+                            AchievementsRepository.unlockAchievement("first_register")
 
                         } catch (e: Exception) {
                             Toast.makeText(

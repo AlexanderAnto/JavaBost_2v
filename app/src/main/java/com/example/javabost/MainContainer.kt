@@ -27,17 +27,19 @@ fun MainContainer(
     onThemeChanged: (Boolean) -> Unit,
     onLanguageChanged: (String) -> Unit,
     onSignOut: () -> Unit,
-    onNavigateToEditProfile: () -> Unit // <-- Añade este parámetro aquí
+    onNavigateToEditProfile: () -> Unit,
+    onNavigateToChangePassword: () -> Unit, // <-- 1. Añadido para conectar el cambio de contraseña desde ajustes
+    onNavigateToCodeEditor: () -> Unit      // <-- 2. Añadido para abrir el editor de código desde el menú
 ) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var selectedMenu by remember { mutableStateOf("Inicio") }
-
+    var statsRefreshCount by remember { mutableIntStateOf(0) }
     val bgColor = if (isDarkMode) Color(0xFF070B14) else Color(0xFFF8FAFC)
     val drawerContainerColor = if (isDarkMode) Color(0xFF0A0F1D) else Color(0xFFFFFFFF)
     val textColor = if (isDarkMode) Color.White else Color(0xFF0F172A)
     val cardColor = if (isDarkMode) Color(0xFF10162B) else Color(0xFFF1F5F9)
-
+    val editorViewModel: CodeEditorViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val currentUser = remember { SupabaseClient.client.auth.currentUserOrNull() }
     val userEmail = currentUser?.email ?: "usuario@email.com"
     val userName = remember(currentUser) {
@@ -89,6 +91,11 @@ fun MainContainer(
                         DrawerItem(icon = Icons.Default.Widgets, label = localizationManager.getString("nav_modules"), textColor = textColor, isSelected = selectedMenu == "Módulos") {
                             selectedMenu = "Módulos"
                             scope.launch { drawerState.close() }
+                        }
+                        // Botón para ir directo al Editor de Código desde el Drawer
+                        DrawerItem(icon = Icons.Default.Terminal, label = localizationManager.getString("nav_code_editor") ?: "Editor de código", textColor = textColor, isSelected = false) {
+                            scope.launch { drawerState.close() }
+                            onNavigateToCodeEditor()
                         }
                         DrawerItem(icon = Icons.Default.Assignment, label = localizationManager.getString("nav_exams"), textColor = textColor, isSelected = selectedMenu == "Exámenes") {
                             selectedMenu = "Exámenes"
@@ -170,7 +177,14 @@ fun MainContainer(
                     )
                     "Módulos" -> ModulesScreen(
                         isDarkMode = isDarkMode,
-                        localizationManager = localizationManager
+                        localizationManager = localizationManager,
+                        onOpenCodePractice = { code ->
+                            editorViewModel.loadPracticeSnippet(code)
+                            onNavigateToCodeEditor()
+                        },
+                        onOpenModuleExam = { _ ->
+                            selectedMenu = "Exámenes"
+                        }
                     )
                     "Exámenes" -> ExamsScreen(
                         isDarkMode = isDarkMode,
@@ -182,7 +196,8 @@ fun MainContainer(
                     )
                     "Estadísticas" -> StatsScreen(
                         isDarkMode = isDarkMode,
-                        localizationManager = localizationManager
+                        localizationManager = localizationManager,
+                        refreshTrigger = statsRefreshCount
                     )
                     "Configuración" -> SettingsScreen(
                         isDarkMode = isDarkMode,
@@ -190,16 +205,18 @@ fun MainContainer(
                         onThemeChanged = onThemeChanged,
                         onLanguageChanged = onLanguageChanged,
                         onNavigateToResetPassword = {
-                            // Tu lógica para restablecer contraseña si aplica
+                            onNavigateToChangePassword() // <-- Conectado correctamente al cambio de contraseña
                         },
                         onAccountDeletedOrSignedOut = onSignOut,
-                        onNavigateToEditProfile = { onNavigateToEditProfile() } // <-- ¡Añade esto aquí!
+                        onNavigateToEditProfile = { onNavigateToEditProfile() }
                     )
+
                 }
             }
         }
     }
 }
+
 @Composable
 fun DrawerItem(
     icon: ImageVector,

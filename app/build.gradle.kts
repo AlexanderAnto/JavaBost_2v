@@ -35,6 +35,7 @@ android {
     buildFeatures {
         compose = true
     }
+    buildToolsVersion = "36.0.0"
 }
 
 dependencies {
@@ -55,10 +56,11 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation("androidx.compose.material:material-icons-extended")
     implementation("com.google.android.material:material:1.11.0")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     // BoM de Supabase
     implementation(platform("io.github.jan-tennert.supabase:bom:2.4.0"))
     implementation("io.github.jan-tennert.supabase:gotrue-kt") // Autenticación
     implementation("io.github.jan-tennert.supabase:postgrest-kt") // Base de datos
     implementation("io.ktor:ktor-client-android:2.3.8") // Cliente HTTP
-
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0") // O la versión que estés usando compatible con tu SDK
 }

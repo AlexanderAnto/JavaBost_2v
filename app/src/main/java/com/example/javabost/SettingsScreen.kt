@@ -1,6 +1,11 @@
 package com.example.javabost
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import io.github.jan.supabase.gotrue.auth
 import kotlinx.coroutines.launch
 
@@ -33,7 +39,7 @@ fun SettingsScreen(
     onLanguageChanged: (String) -> Unit,
     onNavigateToResetPassword: () -> Unit,
     onAccountDeletedOrSignedOut: () -> Unit,
-    onNavigateToEditProfile: ()  -> Unit
+    onNavigateToEditProfile: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -63,10 +69,36 @@ fun SettingsScreen(
         else userName.take(2).uppercase()
     }
 
-    var notificationsEnabled by remember { mutableStateOf(true) }
-    var soundEnabled by remember { mutableStateOf(true) }
+    var notificationsEnabled by remember {
+        mutableStateOf(PracticeReminderScheduler.isNotificationsEnabled(context))
+    }
+    var soundEnabled by remember {
+        mutableStateOf(PracticeReminderScheduler.isSoundEnabled(context))
+    }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var isDeleting by remember { mutableStateOf(false) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            PracticeReminderScheduler.setNotificationsEnabled(context, true)
+            notificationsEnabled = true
+            Toast.makeText(
+                context,
+                if (localizationManager.currentLang == "en") "Daily reminders enabled" else "Recordatorios diarios activados",
+                Toast.LENGTH_SHORT
+            ).show()
+        } else {
+            PracticeReminderScheduler.setNotificationsEnabled(context, false)
+            notificationsEnabled = false
+            Toast.makeText(
+                context,
+                if (localizationManager.currentLang == "en") "Notification permission denied" else "Permiso de notificación denegado",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -98,7 +130,12 @@ fun SettingsScreen(
                 .border(1.dp, borderColor, RoundedCornerShape(16.dp))
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text(text = localizationManager.getString("user_profile"), color = textColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = localizationManager.getString("user_profile"),
+                    color = textColor,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Avatar, Nombre y Correo alineados horizontalmente
@@ -113,7 +150,12 @@ fun SettingsScreen(
                             .background(Color(0xFF3B82F6)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = userInitials, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = userInitials,
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
@@ -126,7 +168,7 @@ fun SettingsScreen(
 
                 // Botón de editar perfil reubicado debajo
                 OutlinedButton(
-                    onClick = { onNavigateToEditProfile() }, // <-- Aquí llamas a tu función de navegación
+                    onClick = { onNavigateToEditProfile() },
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF3B82F6)),
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF1D4ED8)),
@@ -139,13 +181,20 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Secciones de Preferencias
-        Text(text = localizationManager.getString("preferences"), color = textColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        // Sección de Preferencias
+        Text(
+            text = localizationManager.getString("preferences"),
+            color = textColor,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold
+        )
         Spacer(modifier = Modifier.height(8.dp))
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = cardColor),
-            modifier = Modifier.fillMaxWidth().border(1.dp, borderColor, RoundedCornerShape(16.dp))
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, borderColor, RoundedCornerShape(16.dp))
         ) {
             Column(modifier = Modifier.padding(vertical = 8.dp)) {
                 // Tema
@@ -173,30 +222,85 @@ fun SettingsScreen(
                 }
                 HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
 
-                SettingRowSwitch(icon = Icons.Default.Notifications, title = localizationManager.getString("notifications"), textColor = textColor, checked = notificationsEnabled) { notificationsEnabled = it }
+                // Recordatorios diarios tipo Duolingo
+                SettingRowSwitch(
+                    icon = Icons.Default.Notifications,
+                    title = localizationManager.getString("notifications"),
+                    textColor = textColor,
+                    checked = notificationsEnabled
+                ) { enabled ->
+                    if (enabled) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            val hasPerm = ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.POST_NOTIFICATIONS
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (hasPerm) {
+                                PracticeReminderScheduler.setNotificationsEnabled(context, true)
+                                notificationsEnabled = true
+                            } else {
+                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        } else {
+                            PracticeReminderScheduler.setNotificationsEnabled(context, true)
+                            notificationsEnabled = true
+                        }
+                    } else {
+                        PracticeReminderScheduler.setNotificationsEnabled(context, false)
+                        notificationsEnabled = false
+                    }
+                }
                 HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
-                SettingRowSwitch(icon = Icons.Default.VolumeUp, title = localizationManager.getString("sound_notifications"), textColor = textColor, checked = soundEnabled) { soundEnabled = it }
+
+                // Sonido de recordatorios
+                SettingRowSwitch(
+                    icon = Icons.Default.VolumeUp,
+                    title = localizationManager.getString("sound_notifications"),
+                    textColor = textColor,
+                    checked = soundEnabled
+                ) { enabled ->
+                    PracticeReminderScheduler.setSoundEnabled(context, enabled)
+                    soundEnabled = enabled
+                }
             }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
 
         // Sección Cuenta
-        Text(text = localizationManager.getString("account"), color = textColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(
+            text = localizationManager.getString("account"),
+            color = textColor,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold
+        )
         Spacer(modifier = Modifier.height(8.dp))
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = cardColor),
-            modifier = Modifier.fillMaxWidth().border(1.dp, borderColor, RoundedCornerShape(16.dp))
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, borderColor, RoundedCornerShape(16.dp))
         ) {
             Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                SettingRowClickable(icon = Icons.Default.LockReset, title = localizationManager.getString("change_password"), textColor = textColor) {
+                SettingRowClickable(
+                    icon = Icons.Default.LockReset,
+                    title = localizationManager.getString("change_password"),
+                    textColor = textColor
+                ) {
                     onNavigateToResetPassword()
                 }
                 HorizontalDivider(color = dividerColor, thickness = 0.5.dp)
-                SettingRowClickable(icon = Icons.Default.ExitToApp, title = localizationManager.getString("sign_out"), textColor = textColor) {
+                SettingRowClickable(
+                    icon = Icons.Default.ExitToApp,
+                    title = localizationManager.getString("sign_out"),
+                    textColor = textColor
+                ) {
                     scope.launch {
-                        try { SupabaseClient.client.auth.signOut() } catch (e: Exception) {}
+                        try {
+                            SupabaseClient.client.auth.signOut()
+                        } catch (_: Exception) {
+                        }
                         onAccountDeletedOrSignedOut()
                     }
                 }
@@ -216,7 +320,13 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { if (!isDeleting) showDeleteDialog = false },
             containerColor = cardColor,
-            title = { Text(text = localizationManager.getString("delete_dialog_title"), color = textColor, fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    text = localizationManager.getString("delete_dialog_title"),
+                    color = textColor,
+                    fontWeight = FontWeight.Bold
+                )
+            },
             text = {
                 Text(
                     text = localizationManager.getString("delete_dialog_desc"),
@@ -244,8 +354,11 @@ fun SettingsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
                     enabled = !isDeleting
                 ) {
-                    if (isDeleting) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp))
-                    else Text(localizationManager.getString("delete_confirm"), color = Color.White)
+                    if (isDeleting) {
+                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp))
+                    } else {
+                        Text(localizationManager.getString("delete_confirm"), color = Color.White)
+                    }
                 }
             },
             dismissButton = {
@@ -261,9 +374,17 @@ fun SettingsScreen(
 }
 
 @Composable
-fun SettingRowSwitch(icon: ImageVector, title: String, textColor: Color, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+fun SettingRowSwitch(
+    icon: ImageVector,
+    title: String,
+    textColor: Color,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -275,7 +396,10 @@ fun SettingRowSwitch(icon: ImageVector, title: String, textColor: Color, checked
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF3B82F6))
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = Color(0xFF3B82F6)
+            )
         )
     }
 }
@@ -307,7 +431,12 @@ fun SettingRowClickable(
                 Text(trailingText, color = secondaryColor, fontSize = 12.sp)
                 Spacer(modifier = Modifier.width(4.dp))
             }
-            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = secondaryColor, modifier = Modifier.size(16.dp))
+            Icon(
+                Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = secondaryColor,
+                modifier = Modifier.size(16.dp)
+            )
         }
     }
 }
