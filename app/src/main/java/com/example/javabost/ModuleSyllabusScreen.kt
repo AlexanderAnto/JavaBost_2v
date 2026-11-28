@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,41 +37,58 @@ fun ModuleSyllabusScreen(
     onOpenPracticeInCompiler: (String) -> Unit,
     onOpenExamScreen: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val lang = localizationManager.currentLang
     val scope = rememberCoroutineScope()
 
-    var allItems by remember { mutableStateOf<List<ModuleItem>>(emptyList()) }
+    var dbItems by remember { mutableStateOf<List<ModuleItem>>(emptyList()) }
+    var theorySubtopics by remember { mutableStateOf<List<TheorySubtopicJson>>(emptyList()) }
     var completedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var readingItem by remember { mutableStateOf<ModuleItem?>(null) }
+    var readingSubtopic by remember { mutableStateOf<TheorySubtopicJson?>(null) }
     var instructionsItem by remember { mutableStateOf<ModuleItem?>(null) }
     var isLoading by remember { mutableStateOf(true) }
 
     val bgColor = if (isDarkMode) Color(0xFF070B14) else Color(0xFFF8FAFC)
     val headerBg = if (isDarkMode) Color(0xFF10162B) else Color(0xFFFFFFFF)
+    val cardColor = if (isDarkMode) Color(0xFF10162B) else Color(0xFFFFFFFF)
     val textColor = if (isDarkMode) Color.White else Color(0xFF0F172A)
     val secondaryColor = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF64748B)
     val borderColor = if (isDarkMode) Color(0xFF1E293B) else Color(0xFFE2E8F0)
-    val groupTint = Color(0xFF22C55E).copy(alpha = 0.14f)
 
-    fun persistCompleted(itemId: String) {
-        val total = allItems.size.coerceAtLeast(1)
+    val practiceAndExamItems = remember(dbItems) {
+        dbItems.filter { it.itemType.lowercase() != "theory" }
+    }
+
+    val totalEntriesCount = (theorySubtopics.size + practiceAndExamItems.size).coerceAtLeast(1)
+
+    fun theoryProgressKey(subtopic: TheorySubtopicJson): String =
+        "theory_${module.moduleNumber}_${subtopic.codeLabel}"
+
+    fun persistDbItemCompleted(itemId: String) {
         completedIds = completedIds + itemId
         scope.launch {
             ProgressAndExamsRepository.markItemCompletedAndSyncProgress(
                 moduleId = module.id,
                 itemId = itemId,
-                totalItemsInModule = total
+                totalItemsInModule = totalEntriesCount
             ).onSuccess { updatedIds ->
-                completedIds = updatedIds
+                completedIds = updatedIds + completedIds.filter { it.startsWith("theory_") }
             }
         }
     }
 
-    LaunchedEffect(module.id) {
+    fun persistTheoryCompleted(subtopic: TheorySubtopicJson) {
+        completedIds = completedIds + theoryProgressKey(subtopic)
+    }
+
+    LaunchedEffect(module.id, module.moduleNumber) {
         isLoading = true
         val itemsResult = ModuleItemsRepository.fetchItems(module.id)
+        val theoryResult = TheoryJsonRepository.getSubtopicsForModule(context, module.moduleNumber)
         val completedResult = ProgressAndExamsRepository.fetchCompletedItemIds(module.id)
-        itemsResult.onSuccess { allItems = it }
+
+        itemsResult.onSuccess { dbItems = it }
+        theoryResult.onSuccess { theorySubtopics = it }
         completedResult.onSuccess { completedIds = it }
         isLoading = false
     }
@@ -83,7 +101,7 @@ fun ModuleSyllabusScreen(
             isDarkMode = isDarkMode,
             onBack = { instructionsItem = null },
             onStartCoding = { code ->
-                persistCompleted(currentInstructions.id)
+                persistDbItemCompleted(currentInstructions.id)
                 scope.launch {
                     AchievementsRepository.unlockAchievement("first_practice")
                 }
@@ -94,44 +112,35 @@ fun ModuleSyllabusScreen(
         return
     }
 
-    val currentReading = readingItem
+    val currentReading = readingSubtopic
     if (currentReading != null) {
-        TheoryReaderScreen(
-            item = currentReading,
+        JsonTheoryReaderScreen(
+            subtopic = currentReading,
             lang = lang,
             isDarkMode = isDarkMode,
-            onBack = { readingItem = null },
+            onBack = { readingSubtopic = null },
             onMarkCompleted = {
-                persistCompleted(currentReading.id)
-                readingItem = null
+                persistTheoryCompleted(currentReading)
+                readingSubtopic = null
             },
-            onTryStarterCode = { snippet ->
-                persistCompleted(currentReading.id)
-                readingItem = null
+            onTryExampleInCompiler = { snippet ->
+                persistTheoryCompleted(currentReading)
+                readingSubtopic = null
                 onOpenPracticeInCompiler(snippet)
             }
         )
         return
     }
 
-    val topLevelItems = remember(allItems) { allItems.filter { it.parentId == null } }
-    val childrenByParent = remember(allItems) { allItems.filter { it.parentId != null }.groupBy { it.parentId!! } }
-
-    val totalCount = allItems.size.coerceAtLeast(1)
-    val progressFraction = (completedIds.size.toFloat() / totalCount.toFloat()).coerceIn(0f, 1f)
+    val progressFraction = (completedIds.size.toFloat() / totalEntriesCount.toFloat()).coerceIn(0f, 1f)
     val progressPercent = (progressFraction * 100).toInt()
 
-    fun handleItemClick(item: ModuleItem) {
+    fun handleDbItemClick(item: ModuleItem) {
         when (item.itemType.lowercase()) {
-            "practice" -> {
-                instructionsItem = item
-            }
+            "practice" -> instructionsItem = item
             "exam" -> {
-                persistCompleted(item.id)
+                persistDbItemCompleted(item.id)
                 onOpenExamScreen(item.examRefId ?: item.id)
-            }
-            else -> { // "theory"
-                readingItem = item
             }
         }
     }
@@ -207,56 +216,110 @@ fun ModuleSyllabusScreen(
                 CircularProgressIndicator(color = Color(0xFF22C55E))
             }
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                topLevelItems.forEach { parent ->
-                    val children = childrenByParent[parent.id].orEmpty()
-                    val isGroup = children.isNotEmpty()
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                item(key = "header_theory") {
+                    Text(
+                        text = if (lang == "en") "Theory (JSON)" else "Teoría (JSON)",
+                        color = Color(0xFF22C55E),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
 
-                    item(key = parent.id) {
-                        val isDone = completedIds.contains(parent.id)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(if (isGroup) groupTint else Color.Transparent)
-                                .clickable { handleItemClick(parent) }
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            StatusCircleBadge(isDone = isDone, itemType = parent.itemType)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = "${parent.codeLabel} ${parent.title(lang)}",
-                                color = textColor,
-                                fontSize = 14.sp,
-                                fontWeight = if (isGroup) FontWeight.Bold else FontWeight.Medium,
-                                modifier = Modifier.weight(1f)
-                            )
-                            ItemTypeTag(type = parent.itemType, lang = lang)
+                items(theorySubtopics, key = { "theory_${it.codeLabel}_${it.sortOrder}" }) { subtopic ->
+                    val isDone = completedIds.contains(theoryProgressKey(subtopic))
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = cardColor),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, borderColor, RoundedCornerShape(12.dp))
+                            .clickable { readingSubtopic = subtopic }
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                StatusCircleBadge(isDone = isDone, itemType = "theory")
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = "${subtopic.codeLabel} ${subtopic.title(lang)}",
+                                    color = textColor,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                ItemTypeTag(type = "theory", lang = lang)
+                            }
+                            if (subtopic.summary(lang).isNotBlank()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = subtopic.summary(lang),
+                                    color = secondaryColor,
+                                    fontSize = 12.sp,
+                                    lineHeight = 17.sp,
+                                    modifier = Modifier.padding(start = 32.dp)
+                                )
+                            }
                         }
-                        HorizontalDivider(color = borderColor.copy(alpha = 0.5f), thickness = 0.5.dp)
                     }
+                }
 
-                    items(children, key = { it.id }) { child ->
-                        val isChildDone = completedIds.contains(child.id)
-                        Row(
+                item(key = "header_practice") {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = if (lang == "en") "Exercises & Exams (Database)" else "Ejercicios y Exámenes (Base de datos)",
+                        color = Color(0xFF38BDF8),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                if (practiceAndExamItems.isEmpty()) {
+                    item(key = "empty_practice") {
+                        Text(
+                            text = if (lang == "en")
+                                "No exercises or exams found in database for this module."
+                            else
+                                "No hay ejercicios o exámenes registrados en la base de datos para este módulo.",
+                            color = secondaryColor,
+                            fontSize = 13.sp
+                        )
+                    }
+                } else {
+                    items(practiceAndExamItems, key = { it.id }) { item ->
+                        val isDone = completedIds.contains(item.id)
+                        Card(
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = cardColor),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(groupTint.copy(alpha = 0.55f))
-                                .clickable { handleItemClick(child) }
-                                .padding(start = 36.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .border(1.dp, borderColor, RoundedCornerShape(12.dp))
+                                .clickable { handleDbItemClick(item) }
                         ) {
-                            StatusCircleBadge(isDone = isChildDone, itemType = child.itemType, small = true)
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = "${child.codeLabel} ${child.title(lang)}",
-                                color = textColor,
-                                fontSize = 13.sp,
-                                modifier = Modifier.weight(1f)
-                            )
-                            ItemTypeTag(type = child.itemType, lang = lang)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                StatusCircleBadge(isDone = isDone, itemType = item.itemType)
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = "${item.codeLabel} ${item.title(lang)}",
+                                    color = textColor,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                ItemTypeTag(type = item.itemType, lang = lang)
+                            }
                         }
-                        HorizontalDivider(color = borderColor.copy(alpha = 0.4f), thickness = 0.5.dp)
                     }
                 }
             }
@@ -320,17 +383,21 @@ private fun ItemTypeTag(type: String, lang: String) {
 }
 
 @Composable
-private fun TheoryReaderScreen(
-    item: ModuleItem,
+private fun JsonTheoryReaderScreen(
+    subtopic: TheorySubtopicJson,
     lang: String,
     isDarkMode: Boolean,
     onBack: () -> Unit,
     onMarkCompleted: () -> Unit,
-    onTryStarterCode: (String) -> Unit
+    onTryExampleInCompiler: (String) -> Unit
 ) {
     val bgColor = if (isDarkMode) Color(0xFF070B14) else Color(0xFFF8FAFC)
+    val cardColor = if (isDarkMode) Color(0xFF10162B) else Color(0xFFFFFFFF)
     val textColor = if (isDarkMode) Color.White else Color(0xFF0F172A)
     val secondaryColor = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val borderColor = if (isDarkMode) Color(0xFF1E293B) else Color(0xFFE2E8F0)
+
+    val section = subtopic.sections(lang)
 
     Column(
         modifier = Modifier
@@ -343,56 +410,94 @@ private fun TheoryReaderScreen(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.clickable { onBack() }
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF3B82F6))
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color(0xFF22C55E))
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = if (lang == "en") "Back to module" else "Volver al módulo",
-                color = Color(0xFF3B82F6),
-                fontSize = 13.sp
+                color = Color(0xFF22C55E),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium
             )
         }
 
         Spacer(modifier = Modifier.height(14.dp))
 
         Text(
-            text = "${item.codeLabel} ${item.title(lang)}",
+            text = "${subtopic.codeLabel} ${subtopic.title(lang)}",
             color = textColor,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold
         )
 
-        if (item.description(lang).isNotBlank()) {
+        if (subtopic.summary(lang).isNotBlank()) {
             Spacer(modifier = Modifier.height(6.dp))
-            Text(text = item.description(lang), color = secondaryColor, fontSize = 13.sp)
+            Text(text = subtopic.summary(lang), color = secondaryColor, fontSize = 13.sp)
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        if (section.fromScratch.isNotBlank()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = if (lang == "en") "1. From scratch" else "1. Desde cero",
+                color = Color(0xFF22C55E),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(text = section.fromScratch, color = textColor, fontSize = 14.sp, lineHeight = 22.sp)
+        }
 
-        Text(
-            text = item.content(lang),
-            color = textColor,
-            fontSize = 14.sp,
-            lineHeight = 22.sp
-        )
+        if (section.deeperDive.isNotBlank()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = if (lang == "en") "2. Deeper dive" else "2. En profundidad",
+                color = Color(0xFF38BDF8),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(text = section.deeperDive, color = textColor, fontSize = 14.sp, lineHeight = 22.sp)
+        }
 
-        val snippet = item.starterCode
-        if (!snippet.isNullOrBlank()) {
-            Spacer(modifier = Modifier.height(20.dp))
+        if (subtopic.codeExample.isNotBlank()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = if (lang == "en") "Code example" else "Ejemplo de código",
+                color = textColor,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Card(
+                shape = RoundedCornerShape(10.dp),
+                colors = CardDefaults.cardColors(containerColor = cardColor),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, borderColor, RoundedCornerShape(10.dp))
+            ) {
+                Text(
+                    text = subtopic.codeExample,
+                    color = textColor,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
             Button(
-                onClick = { onTryStarterCode(snippet) },
+                onClick = { onTryExampleInCompiler(subtopic.codeExample) },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(if (lang == "en") "Open example in compiler" else "Abrir ejemplo en el compilador")
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
+        Spacer(modifier = Modifier.height(12.dp))
         OutlinedButton(
             onClick = onMarkCompleted,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (lang == "en") "Mark as completed" else "Marcar como completado")
+            Text(if (lang == "en") "Mark theory as read" else "Marcar teoría como leída")
         }
     }
 }

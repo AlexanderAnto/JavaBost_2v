@@ -13,6 +13,8 @@ object SupabaseClient {
             // Configuración obligatoria para capturar el retorno de Google OAuth
             scheme = "com.example.javabost"
             host = "login-callback"
+            autoLoadFromStorage = true
+            alwaysAutoRefresh = true
         }
         install(Postgrest)
     }

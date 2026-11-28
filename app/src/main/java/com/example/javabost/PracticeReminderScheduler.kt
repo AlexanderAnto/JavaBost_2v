@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ListenableWorker
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -174,8 +175,8 @@ class DailyPracticeWorker(
     workerParams: WorkerParameters
 ) : CoroutineWorker(appContext, workerParams) {
 
-    override suspend fun doWork(): Result {
-        PracticeReminderScheduler.showReminderNotification(applicationContext)
-        return Result.success()
+    override suspend fun doWork(): ListenableWorker.Result {
+        DailyStreakManager.notifyIfChallengePending(applicationContext)
+        return ListenableWorker.Result.success()
     }
 }

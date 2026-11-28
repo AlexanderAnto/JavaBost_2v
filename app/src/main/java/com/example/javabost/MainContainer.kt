@@ -13,12 +13,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.jan.supabase.gotrue.auth
 import kotlinx.coroutines.launch
-import androidx.compose.ui.graphics.vector.ImageVector
 
 @Composable
 fun MainContainer(
@@ -28,20 +28,30 @@ fun MainContainer(
     onLanguageChanged: (String) -> Unit,
     onSignOut: () -> Unit,
     onNavigateToEditProfile: () -> Unit,
-    onNavigateToChangePassword: () -> Unit, // <-- 1. Añadido para conectar el cambio de contraseña desde ajustes
-    onNavigateToCodeEditor: () -> Unit      // <-- 2. Añadido para abrir el editor de código desde el menú
+    onNavigateToChangePassword: () -> Unit,
+    onNavigateToCodeEditor: () -> Unit,
+    onStartActivity: (
+        activityId: String,
+        activityType: String,
+        starterCode: String?,
+        activityTitle: String?,
+        activityInstructions: String?,
+        expectedOutput: String?
+    ) -> Unit = { _, _, _, _, _, _ -> }
 ) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var selectedMenu by remember { mutableStateOf("Inicio") }
     var statsRefreshCount by remember { mutableIntStateOf(0) }
+
     val bgColor = if (isDarkMode) Color(0xFF070B14) else Color(0xFFF8FAFC)
     val drawerContainerColor = if (isDarkMode) Color(0xFF0A0F1D) else Color(0xFFFFFFFF)
     val textColor = if (isDarkMode) Color.White else Color(0xFF0F172A)
     val cardColor = if (isDarkMode) Color(0xFF10162B) else Color(0xFFF1F5F9)
-    val editorViewModel: CodeEditorViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+
     val currentUser = remember { SupabaseClient.client.auth.currentUserOrNull() }
     val userEmail = currentUser?.email ?: "usuario@email.com"
+    var selectedExamModuleId by remember { mutableStateOf<String?>(null) }
     val userName = remember(currentUser) {
         val metaUsername = currentUser?.userMetadata?.get("username")?.toString()?.replace("\"", "")
         val metaFullName = currentUser?.userMetadata?.get("full_name")?.toString()?.replace("\"", "")
@@ -84,32 +94,76 @@ fun MainContainer(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        DrawerItem(icon = Icons.Default.Home, label = localizationManager.getString("nav_home"), textColor = textColor, isSelected = selectedMenu == "Inicio") {
+                        DrawerItem(
+                            icon = Icons.Default.Home,
+                            label = localizationManager.getString("nav_home"),
+                            textColor = textColor,
+                            isSelected = selectedMenu == "Inicio"
+                        ) {
                             selectedMenu = "Inicio"
                             scope.launch { drawerState.close() }
                         }
-                        DrawerItem(icon = Icons.Default.Widgets, label = localizationManager.getString("nav_modules"), textColor = textColor, isSelected = selectedMenu == "Módulos") {
+                        DrawerItem(
+                            icon = Icons.Default.Widgets,
+                            label = localizationManager.getString("nav_modules"),
+                            textColor = textColor,
+                            isSelected = selectedMenu == "Módulos"
+                        ) {
                             selectedMenu = "Módulos"
                             scope.launch { drawerState.close() }
                         }
-                        // Botón para ir directo al Editor de Código desde el Drawer
-                        DrawerItem(icon = Icons.Default.Terminal, label = localizationManager.getString("nav_code_editor") ?: "Editor de código", textColor = textColor, isSelected = false) {
+                        DrawerItem(
+                            icon = Icons.Default.LocalFireDepartment,
+                            label = if (localizationManager.currentLang == "en") "Daily Challenges" else "Retos diarios",
+                            textColor = textColor,
+                            isSelected = selectedMenu == "Retos"
+                        ) {
+                            selectedMenu = "Retos"
+                            scope.launch { drawerState.close() }
+                        }
+                        DrawerItem(
+                            icon = Icons.Default.Terminal,
+                            label = localizationManager.getString("nav_code_editor") ?: "Editor de código",
+                            textColor = textColor,
+                            isSelected = false
+                        ) {
                             scope.launch { drawerState.close() }
                             onNavigateToCodeEditor()
                         }
-                        DrawerItem(icon = Icons.Default.Assignment, label = localizationManager.getString("nav_exams"), textColor = textColor, isSelected = selectedMenu == "Exámenes") {
+                        DrawerItem(
+                            icon = Icons.Default.Assignment,
+                            label = localizationManager.getString("nav_exams"),
+                            textColor = textColor,
+                            isSelected = selectedMenu == "Exámenes"
+                        ) {
                             selectedMenu = "Exámenes"
                             scope.launch { drawerState.close() }
                         }
-                        DrawerItem(icon = Icons.Default.EmojiEvents, label = localizationManager.getString("nav_achievements"), textColor = textColor, isSelected = selectedMenu == "Logros") {
+                        DrawerItem(
+                            icon = Icons.Default.EmojiEvents,
+                            label = localizationManager.getString("nav_achievements"),
+                            textColor = textColor,
+                            isSelected = selectedMenu == "Logros"
+                        ) {
                             selectedMenu = "Logros"
                             scope.launch { drawerState.close() }
                         }
-                        DrawerItem(icon = Icons.Default.BarChart, label = localizationManager.getString("nav_statistics"), textColor = textColor, isSelected = selectedMenu == "Estadísticas") {
+                        DrawerItem(
+                            icon = Icons.Default.BarChart,
+                            label = localizationManager.getString("nav_statistics"),
+                            textColor = textColor,
+                            isSelected = selectedMenu == "Estadísticas"
+                        ) {
                             selectedMenu = "Estadísticas"
+                            statsRefreshCount++
                             scope.launch { drawerState.close() }
                         }
-                        DrawerItem(icon = Icons.Default.Settings, label = localizationManager.getString("nav_settings"), textColor = textColor, isSelected = selectedMenu == "Configuración") {
+                        DrawerItem(
+                            icon = Icons.Default.Settings,
+                            label = localizationManager.getString("nav_settings"),
+                            textColor = textColor,
+                            isSelected = selectedMenu == "Configuración"
+                        ) {
                             selectedMenu = "Configuración"
                             scope.launch { drawerState.close() }
                         }
@@ -149,7 +203,9 @@ fun MainContainer(
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { }) {
+                        IconButton(onClick = {
+                            selectedMenu = "Retos"
+                        }) {
                             Icon(Icons.Default.Notifications, contentDescription = "Notificaciones", tint = textColor)
                         }
                         Spacer(modifier = Modifier.width(4.dp))
@@ -173,22 +229,49 @@ fun MainContainer(
                         isDarkMode = isDarkMode,
                         localizationManager = localizationManager,
                         onNavigateToModules = { selectedMenu = "Módulos" },
-                        onNavigateToExams = { selectedMenu = "Exámenes" }
+                        onNavigateToExams = { selectedMenu = "Exámenes" },
+                        onNavigateToChallenges = { selectedMenu = "Retos" }
                     )
                     "Módulos" -> ModulesScreen(
                         isDarkMode = isDarkMode,
                         localizationManager = localizationManager,
                         onOpenCodePractice = { code ->
-                            editorViewModel.loadPracticeSnippet(code)
-                            onNavigateToCodeEditor()
+                            onStartActivity(
+                                "practice_module",
+                                "practice",
+                                code,
+                                "Práctica de Programación en Java",
+                                "Realiza un programa en el que se genere una clase Animal y una clase de tipo Perro que herede de Animal, y comprueba su funcionamiento en main.",
+                                null
+                            )
                         },
-                        onOpenModuleExam = { _ ->
+                        onOpenModuleExam = { moduleId ->
+                            selectedExamModuleId = moduleId
                             selectedMenu = "Exámenes"
+                        }
+
+                    )
+                    "Retos" -> DailyChallengeScreen(
+                        isDarkMode = isDarkMode,
+                        localizationManager = localizationManager,
+                        onOpenInEditor = { code ->
+                            onStartActivity(
+                                "daily_challenge",
+                                "streak",
+                                code,
+                                "Reto Diario de Java",
+                                "Completa el reto diario en Java y comprueba la salida antes de enviar.",
+                                null
+                            )
                         }
                     )
                     "Exámenes" -> ExamsScreen(
                         isDarkMode = isDarkMode,
-                        localizationManager = localizationManager
+                        localizationManager = localizationManager,
+                        focusModuleId = selectedExamModuleId,
+                        onStartPracticalExam = { examId, starterCode, title, instructions, expectedOutput ->
+                            onStartActivity(examId, "exam", starterCode, title, instructions, expectedOutput)
+                        }
                     )
                     "Logros" -> AchievementsScreen(
                         isDarkMode = isDarkMode,
@@ -205,12 +288,11 @@ fun MainContainer(
                         onThemeChanged = onThemeChanged,
                         onLanguageChanged = onLanguageChanged,
                         onNavigateToResetPassword = {
-                            onNavigateToChangePassword() // <-- Conectado correctamente al cambio de contraseña
+                            onNavigateToChangePassword()
                         },
                         onAccountDeletedOrSignedOut = onSignOut,
                         onNavigateToEditProfile = { onNavigateToEditProfile() }
                     )
-
                 }
             }
         }
